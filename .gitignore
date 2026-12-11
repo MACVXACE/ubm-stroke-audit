@@ -1,0 +1,21 @@
+# Locked by the ubm-clinical-pi skill: no data, weights, embeddings or assistant config in git
+*.npz
+*.npy
+*.pt
+*.pth
+*.safetensors
+*.edf
+*.fif
+data/
+.claude/
+.impeccable/
+CLAUDE.md
+*.joblib
+*.h5
+*.zip
+
+# Python environment and tool caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
