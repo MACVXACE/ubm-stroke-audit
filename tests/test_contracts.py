@@ -385,7 +385,7 @@ def test_c9_rejects_drift():
 
 # --------------------------------------------------------------------------- C10
 def test_c10_repository_has_no_silent_excepts():
-    c.check_no_silent_excepts([REPO / "src", REPO / "tests"])
+    c.check_no_silent_excepts([REPO / "src", REPO / "tests", REPO / "scripts"])
 
 
 def test_c10_detects_bare_and_silent_handlers(tmp_path):
