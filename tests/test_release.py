@@ -208,7 +208,7 @@ def test_readme_tables_match_summary_metrics():
         verdict = f"**{r['verdict']}**" if r["verdict"] == "signal" else r["verdict"]
         assert rows[report.LABEL[cond]] == [report.pct(r["mean_balanced_accuracy"]), ci_md(r["ci95_low"], r["ci95_high"]),
                                             pval_md(r["p_holm"]), verdict], cond  # fmt: skip
-    rows = readme_rows("| Section 8a comparator |")
+    rows = readme_rows("| Baseline comparators (prereg §8a) |")
     names = {"raw-signal ridge": "raw_signal_control", "CSP-LDA (8–30 Hz)": "csp_lda",
              "Riemannian MDM (8–30 Hz)": "riemann_mdm"}  # fmt: skip
     assert set(rows) == set(names)

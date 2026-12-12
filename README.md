@@ -34,7 +34,7 @@ accuracy (equal to accuracy here: every patient has 20 trials per class). Values
 Signal means a Holm-corrected one-sided Wilcoxon p < .05 **and** a mean above the 95th percentile of a
 1000-permutation label null. Equivalent means a 90% CI inside [47, 53]%.
 
-| Section 8a comparator | BAcc (%) | 95% CI (%) | p (unadjusted) | Verdict |
+| Baseline comparators (prereg §8a) | BAcc (%) | 95% CI (%) | p (unadjusted) | Verdict |
 |---|---|---|---|---|
 | raw-signal ridge | 48.62 | 46.70–50.64 | 0.927 | inconclusive |
 | CSP-LDA (8–30 Hz) | 49.84 | 48.09–51.44 | 0.371 | equivalent |
@@ -92,7 +92,8 @@ $ python3.12 -m venv .venv && .venv/bin/pip install -r requirements-freeze.txt
 $ .venv/bin/python scripts/03_make_report.py
 ```
 
-This rewrites `results/tables.tex`, `results/macros.tex` and `figures/fig{1,2,3}_*.{pdf,png}`.
+This rewrites `results/tables.tex`, `results/tables_supplementary.tex`, `results/macros.tex` and
+`figures/fig{1,2,3}_*.{pdf,png}`.
 `tests/test_report.py` checks that the run takes under 10 s, that the output is byte-identical to the committed
 `tables.tex` and `macros.tex`, and that every number traces to a cell of `results/`. The paper builds with
 `cd paper && tectonic main.tex`.
