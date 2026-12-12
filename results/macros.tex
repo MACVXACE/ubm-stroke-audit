@@ -4,18 +4,23 @@
 \newcommand{\NPatients}{\ensuremath{47}}% derived: len(probe_run.json patients)
 \newcommand{\NTrialsPerPatient}{\ensuremath{40}}% per_patient_h2.csv: n_trials
 \newcommand{\NTrialsTotal}{\ensuremath{1880}}% derived: sum of n_trials over patients, per_patient_h2.csv
+\newcommand{\NTrialsTotalGrouped}{\ensuremath{1{,}880}}% derived: NTrialsTotal with a thousands separator
 \newcommand{\NPermutations}{\ensuremath{1000}}% probe_run.json: n_permutations
 \newcommand{\NBootstrap}{\ensuremath{10000}}% probe_run.json: n_bootstrap
 \newcommand{\SweepMinutes}{\ensuremath{69.1}}% probe_run.json: total_s
 \newcommand{\EmbedMinutes}{\ensuremath{40.4}}% embedding_timing.json: total_wall_clock_s
 \newcommand{\ParamsXtiny}{\ensuremath{1.57}}% embedding_timing.json: sizes.xtiny C2 encoder_params
 \newcommand{\EmbedMinutesXtiny}{\ensuremath{9.6}}% embedding_timing.json: sizes.xtiny.wall_clock_s
+\newcommand{\FeatDimXtiny}{\ensuremath{128}}% contracts.py: ENCODER_DIM['xtiny'], checked by C7
 \newcommand{\ParamsTiny}{\ensuremath{5.31}}% embedding_timing.json: sizes.tiny C2 encoder_params
 \newcommand{\EmbedMinutesTiny}{\ensuremath{8.7}}% embedding_timing.json: sizes.tiny.wall_clock_s
+\newcommand{\FeatDimTiny}{\ensuremath{192}}% contracts.py: ENCODER_DIM['tiny'], checked by C7
 \newcommand{\ParamsSmall}{\ensuremath{21.24}}% embedding_timing.json: sizes.small C2 encoder_params
 \newcommand{\EmbedMinutesSmall}{\ensuremath{9.8}}% embedding_timing.json: sizes.small.wall_clock_s
+\newcommand{\FeatDimSmall}{\ensuremath{384}}% contracts.py: ENCODER_DIM['small'], checked by C7
 \newcommand{\ParamsBase}{\ensuremath{84.95}}% embedding_timing.json: sizes.base C2 encoder_params
 \newcommand{\EmbedMinutesBase}{\ensuremath{11.7}}% embedding_timing.json: sizes.base.wall_clock_s
+\newcommand{\FeatDimBase}{\ensuremath{768}}% contracts.py: ENCODER_DIM['base'], checked by C7
 \newcommand{\GzeroUbmAcc}{\ensuremath{76.83}}% g0_positive_control.json: ubm_tiny_tokens.accuracy_mean
 \newcommand{\GzeroUbmAccRounded}{\ensuremath{76.8}}% g0_positive_control.json: ubm_tiny_tokens.accuracy_mean
 \newcommand{\GzeroUbmAccSd}{\ensuremath{2.48}}% g0_positive_control.json: ubm_tiny_tokens.accuracy_sd
@@ -185,6 +190,7 @@
 \newcommand{\CompRiemannMdmNNonzero}{\ensuremath{26}}% summary_metrics.csv: 8a comparator LOSO / riemann_mdm / n_nonzero
 \newcommand{\CompRiemannMdmP}{\ensuremath{0.299}}% summary_metrics.csv: 8a comparator LOSO / riemann_mdm / p_wilcoxon
 \newcommand{\CompRiemannMdmVerdict}{equivalent}% summary_metrics.csv: 8a comparator LOSO / riemann_mdm / verdict
+\newcommand{\CompRiemannMdmNAtChance}{\ensuremath{21}}% derived: riemann_mdm patients with balanced_accuracy exactly 0.5, per_patient_comparators.csv
 \newcommand{\HthreeaWithinBAcc}{\ensuremath{56.33}}% summary_metrics.csv: H3a within-subject blocked / base_mean_tokens / balanced_accuracy_mean
 \newcommand{\HthreeaWithinCiLow}{\ensuremath{52.98}}% summary_metrics.csv: H3a within-subject blocked / base_mean_tokens / balanced_accuracy_ci95_low
 \newcommand{\HthreeaWithinCiHigh}{\ensuremath{59.79}}% summary_metrics.csv: H3a within-subject blocked / base_mean_tokens / balanced_accuracy_ci95_high
@@ -208,6 +214,7 @@
 \newcommand{\HthreeaLowerEdgeFolds}{\ensuremath{10}}% derived: H3a folds with alpha 1e-2, per_patient_h3a.csv
 \newcommand{\HthreeaUpperEdgeFolds}{\ensuremath{106}}% derived: H3a folds with alpha 1e6, per_patient_h3a.csv
 \newcommand{\HthreeaFolds}{\ensuremath{235}}% derived: H3a folds, per_patient_h3a.csv
+\newcommand{\WithinTrainTrials}{\ensuremath{32}}% derived: n_trials x (folds - 1) / folds, the training trials of each within-subject fold, per_patient_h3a.csv
 \newcommand{\LeakXtinyTokensDiff}{\ensuremath{-2.39}}% summary_metrics.csv: temporal-leakage diagnostic / xtiny_mean_tokens / shuffled_minus_blocked_balanced_accuracy_mean
 \newcommand{\LeakXtinyTokensDiffCiLow}{\ensuremath{-4.36}}% summary_metrics.csv: temporal-leakage diagnostic / xtiny_mean_tokens / shuffled_minus_blocked_balanced_accuracy_ci95_low
 \newcommand{\LeakXtinyTokensDiffCiHigh}{\ensuremath{-0.27}}% summary_metrics.csv: temporal-leakage diagnostic / xtiny_mean_tokens / shuffled_minus_blocked_balanced_accuracy_ci95_high
@@ -287,3 +294,4 @@
 \newcommand{\ExploratoryAttentiveGpu}{Tesla T4}% exploratory_attentive.json: gpu [EXPLORATORY]
 \newcommand{\ExploratoryAttentiveWallMinutes}{\ensuremath{43.5}}% exploratory_attentive.json: wall_clock_s [EXPLORATORY]
 \newcommand{\ExploratoryAttentiveTrainMinutes}{\ensuremath{36.8}}% exploratory_attentive.json: training_time_s [EXPLORATORY]
+\newcommand{\ExploratoryAttentiveTrainableParams}{\ensuremath{2.36}}% exploratory_attentive.json: metrics_all.n_trainable_params [EXPLORATORY]

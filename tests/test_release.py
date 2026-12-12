@@ -24,7 +24,6 @@ NUMBER = re.compile(r"\d+(?:\.\d+)*")
 
 # Bare numbers in the paper that are neither results nor in PREREGISTRATION.md / DEVIATIONS.md, with the reason.
 ALLOWED_EXTRA = {
-    "38516078": "name of the cached Liu 2024 file ndownloader/files/38516078.tsv (0 bytes, checked locally)",
     "53": "equivalence bound 0.53 of PREREGISTRATION.md section 5, written in percent as [47, 53]",
 }
 
@@ -76,17 +75,57 @@ def test_paper_has_no_hand_typed_result_numbers():
 def test_paper_uses_only_defined_result_macros():
     defined = set(re.findall(r"\\newcommand\{\\([A-Za-z]+)\}", (REPO / "results" / "macros.tex").read_text()))
     prefixes = ("Htwo", "Hthree", "Comp", "Gzero", "Clip", "Leak", "Within", "Exploratory", "NPatients",
-                "NTrials", "NPerm", "NBoot", "Params", "Embed", "Sweep")  # fmt: skip
+                "NTrials", "NPerm", "NBoot", "Params", "Embed", "Sweep", "FeatDim")  # fmt: skip
     used = {m for m in re.findall(r"\\([A-Za-z]+)", paper_body()) if m.startswith(prefixes)}
     assert used and used <= defined, sorted(used - defined)
 
 
-def test_exploratory_macros_stay_in_the_badged_paragraph():
-    body = paper_body()
-    paragraphs = re.split(r"\n\s*\n", body)
+def test_exploratory_macros_stay_in_labelled_paragraphs():
+    """The attentive-probe numbers appear only in its own Results paragraph and in the Discussion, each of which
+    names them exploratory and keeps them apart from H2."""
+    paragraphs = re.split(r"\n\s*\n", paper_body())
     with_exploratory = [p for p in paragraphs if "\\ExploratoryAttentive" in p]
-    assert len(with_exploratory) == 1, "ExploratoryAttentive macros appear in more than one paragraph"
-    assert "\\expl" in with_exploratory[0] and "not comparable with H2" in with_exploratory[0]
+    assert len(with_exploratory) == 2, f"ExploratoryAttentive macros in {len(with_exploratory)} paragraphs"
+    results, discussion = with_exploratory
+    assert results.startswith("\\textbf{Exploratory attentive probe (prereg \\S8).}")
+    assert "not comparable with H2" in results
+    assert discussion.startswith("\\section{Discussion}") and "exploratory" in discussion
+    assert "not directly comparable with H2" in discussion
+
+
+# Words that belong to code, review notes or a changelog, not to the paper's prose.
+NOT_IN_THE_PAPER = {
+    r"\[UNVERIFIED\]": "an open review tag",
+    r"\bSection[~ ]+(6|8a?)\b": "a pre-registration section cited as if it were a section of the paper",
+    r"KFold|GroupKFold|load\\?_processor|registry\.py|experiment\\?_config": "code identifiers",
+    r"\bexcept\b|raise on violation|printed by logged code|transductive": "developer jargon",
+    r"38516078": "a cache file name",
+    r"\\expl\b|EXPLORATORY": "the old badge (the paragraph heading says Exploratory)",
+}
+
+
+@pytest.mark.parametrize("pattern", NOT_IN_THE_PAPER, ids=list(NOT_IN_THE_PAPER.values()))
+def test_paper_prose_has_no_review_tags_or_code_jargon(pattern):
+    hits = re.findall(pattern, paper_body())
+    assert not hits, f"{NOT_IN_THE_PAPER[pattern]}: {hits}"
+
+
+def test_paper_expands_abbreviations_and_closes_with_an_acknowledgment():
+    body = paper_body()
+    expansions = (("TOST", "two one-sided tests"), ("CSP-LDA", "common spatial patterns with linear discriminant"),
+                  ("MDM", "minimum distance to mean"))  # fmt: skip
+    for short, long in expansions:
+        first = body.index(short)
+        assert long in body[:first + 200], f"{short} is not expanded at first use"
+    ack = body[body.index("\\section*{Acknowledgment}"):body.index("\\bibliographystyle")]
+    assert "Emergent Ventures" in ack and "Colab" in ack and "Claude" not in ack and "Anthropic" not in ack
+    assert body.index("\\section*{Acknowledgment}") > body.index("\\textbf{AI assistance.}")
+
+
+def test_bibliography_prints_repeated_authors_in_full():
+    bib = (REPO / "paper" / "references.bib").read_text()
+    assert re.search(r'@IEEEtranBSTCTL\{IEEEexample:BSTcontrol,\s*CTLdash_repeated_names\s*=\s*"no"', bib)
+    assert "\\bstctlcite{IEEEexample:BSTcontrol}" in PAPER.read_text()
 
 
 @pytest.mark.parametrize("name", ["main.tex", "references.bib", "main.pdf"])

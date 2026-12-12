@@ -1,7 +1,8 @@
 """Tables and figures from results/ (PREREGISTRATION.md section 11): every number comes from results/*.csv or
 results/*.json; nothing is typed by hand.
 
-- ``results/tables.tex``: G0, H2, section 8a comparators, H3, section 6 and the exploratory clip correlation.
+- ``results/tables.tex``: G0, H2, section 8a comparators, H3 and section 6; ``results/tables_supplementary.tex``:
+  the exploratory clip correlation.
   Every result number is wrapped in ``\\res{...}`` so tests can trace it to a results cell.
 - ``results/macros.tex``: one LaTeX macro per number or label used in prose, each with its source.
 - ``figures/fig{1,2,3}_*.{pdf,png}``: vector PDF and 300-DPI PNG, Okabe-Ito colours.
@@ -329,6 +330,11 @@ def millions(n) -> str:
     return f"{float(n) / 1e6:.2f}"
 
 
+def grouped(n) -> str:
+    """An integer with a LaTeX thousands separator: 1880 -> 1{,}880."""
+    return f"{int(n):,}".replace(",", "{,}")
+
+
 def prop3(x) -> str:
     """A proportion to 3 decimals (AUROC)."""
     return f"{float(x):.3f}"
@@ -416,12 +422,10 @@ def h2_table(r: Results) -> str:
     rows = [summary_row(r.summary, H2_ANALYSIS, "condition", k) for k in H2_CONDITIONS]
     n, perms, boots = len(r.run["patients"]), r.run["n_permutations"], r.run["n_bootstrap"]
     caption = (
-        f"H2, primary family: leave-one-subject-out linear probe, {res(num(n))} patients. Accuracy and balanced "
-        "accuracy (BAcc) in \\%, BAcc 95\\% and 90\\% paired-bootstrap CIs "
-        f"({res(num(boots))} resamples); one-sided Wilcoxon signed-rank vs 50\\% ($W$, patients not at 50\\%, $p$), "
-        f"Holm over the 8 conditions; 95th percentile of the {res(num(perms))}-permutation null; patients whose fold "
-        "chose an alpha at a grid edge. Signal: Holm $p<.05$ and mean above the null 95th percentile; equivalent: "
-        "90\\% CI inside [47, 53]\\%."
+        f"H2 (primary): leave-one-subject-out linear probe, {res(num(n))} patients. Accuracy and balanced accuracy "
+        f"(BAcc) in \\%; BAcc 95\\% and 90\\% paired-bootstrap CIs ({res(num(boots))} resamples); one-sided Wilcoxon "
+        "signed-rank vs 50\\% ($W$, patients not at 50\\%, $p$), Holm over the 8 conditions; 95th percentile of the "
+        f"{res(num(perms))}-permutation null; patients with a grid-edge alpha. Verdicts as defined in Section II."
     )
     header = ("Condition & Acc & BAcc & 95\\% CI & 90\\% CI & $W$ & $n_{\\neq 50}$ & $p$ & $p_\\mathrm{Holm}$ & "
               "Null p95 & Edge $\\alpha$ & Verdict")  # fmt: skip
@@ -431,9 +435,9 @@ def h2_table(r: Results) -> str:
 def comparator_table(r: Results) -> str:
     rows = [summary_row(r.summary, COMPARATOR_ANALYSIS, "condition", k) for k in COMPARATORS]
     caption = (
-        "Section 8a comparators, same patients, trials, window and folds as H2, outside the Holm family "
-        "(unadjusted $p$). The raw-signal control has a permutation null; CSP-LDA and Riemannian MDM do not "
-        "(deviation D3), so their signal criterion is Wilcoxon $p<.05$ alone. Columns as in Table~\\ref{tab:h2}."
+        "Baseline comparators (prereg~\\S8a): same patients, trials, window and folds as H2, outside the Holm family "
+        "(unadjusted $p$). CSP-LDA and Riemannian MDM have no permutation null (deviation D3). Columns as in "
+        "Table~\\ref{tab:h2}."
     )
     header = ("Condition & Acc & BAcc & 95\\% CI & 90\\% CI & $W$ & $n_{\\neq 50}$ & $p$ & Null p95 & "
               "Edge $\\alpha$ & Verdict")  # fmt: skip
@@ -462,9 +466,8 @@ def h3_table(r: Results) -> str:
             f"{yes_no(row['ci_above_zero'])}"
         )
     caption = (
-        "H3 (secondary). First row: within-subject balanced accuracy and accuracy in \\% with 95\\% bootstrap CI "
-        "(5 contiguous chronological blocks). Other rows: paired per-patient differences in percentage points with "
-        "95\\% paired-bootstrap CI; each hypothesis asks for a balanced-accuracy CI above 0."
+        "H3 (secondary). First row: within-subject score in \\% with 95\\% bootstrap CI (5 contiguous chronological "
+        "blocks); other rows: paired per-patient differences in percentage points with 95\\% paired-bootstrap CI."
     )
     return _table(caption, "tab:h3", "lccc", "Analysis & Balanced accuracy & Accuracy & CI $>0$", body, wide=True)
 
@@ -480,9 +483,8 @@ def leakage_table(r: Results) -> str:
             f"{res(num(row['n_alpha_at_edge']))}"
         )
     caption = (
-        "Section 6 temporal-leakage diagnostic, \\emph{not a performance score}: within-subject shuffled "
-        "(stratified, shuffled 5-fold) minus blocked (chronological 5-fold) score, mean per-patient difference in "
-        "percentage points with 95\\% paired-bootstrap CI, and patients with a grid-edge alpha in either arm."
+        "Temporal-leakage diagnostic (prereg~\\S6), \\emph{not a performance score}: within-subject shuffled minus "
+        "chronological 5-fold score (pp; 95\\% paired-bootstrap CI) and patients with a grid-edge alpha."
     )
     header = "Condition & $\\Delta$ balanced accuracy & $\\Delta$ accuracy & Edge $\\alpha$"
     return _table(caption, "tab:leakage", "lccr", header, body)
@@ -495,21 +497,29 @@ def clip_table(r: Results) -> str:
         for _, row in r.clip_corr.iterrows()
     ]
     caption = (
-        "\\textbf{Exploratory} (section 8, not a hypothesis test): Spearman correlation between each patient's mean "
-        "$\\pm$20 clip fraction over the 29 channels and LOSO balanced accuracy, unadjusted."
+        "\\textbf{Exploratory} (prereg~\\S8): Spearman correlation of each recording's mean $\\pm$20 clip fraction "
+        "with LOSO balanced accuracy, unadjusted."
     )
     return _table(caption, "tab:clip", "lrrr", "Condition & $n$ & Spearman $\\rho$ & $p$", body)
 
 
+TABLES_HEADER = [
+    "% Generated by src/ubm_audit/report.py from results/*.csv and results/g0_positive_control.json.",
+    "% Do not edit by hand. Needs \\usepackage{booktabs}.",
+    "\\providecommand{\\res}[1]{\\ensuremath{#1}}",
+    "",
+]
+
+
 def tables_tex(r: Results) -> str:
-    header = [
-        "% Generated by src/ubm_audit/report.py from results/*.csv and results/g0_positive_control.json.",
-        "% Do not edit by hand. Needs \\usepackage{booktabs}.",
-        "\\providecommand{\\res}[1]{\\ensuremath{#1}}",
-        "",
-    ]
-    tables = [g0_table(r), h2_table(r), comparator_table(r), h3_table(r), leakage_table(r), clip_table(r)]
-    return "\n".join(header) + "\n".join(tables)
+    """The paper's tables: G0, H2, comparators, H3 and the leakage diagnostic."""
+    tables = [g0_table(r), h2_table(r), comparator_table(r), h3_table(r), leakage_table(r)]
+    return "\n".join(TABLES_HEADER) + "\n".join(tables)
+
+
+def supplementary_tables_tex(r: Results) -> str:
+    """The exploratory clip-correlation table, kept out of the 4-page paper (its smallest p is a macro there)."""
+    return "\n".join(TABLES_HEADER) + clip_table(r)
 
 
 # --------------------------------------------------------------------------- prose macros
@@ -560,6 +570,8 @@ def macros(r: Results) -> list[Macro]:
     add("NTrialsPerPatient", num(trials[0]), "per_patient_h2.csv: n_trials")
     add("NTrialsTotal", num(r.h2.groupby("patient")["n_trials"].first().sum()),
         "derived: sum of n_trials over patients, per_patient_h2.csv")  # fmt: skip
+    add("NTrialsTotalGrouped", grouped(r.h2.groupby("patient")["n_trials"].first().sum()),
+        "derived: NTrialsTotal with a thousands separator")  # fmt: skip
     add("NPermutations", num(r.run["n_permutations"]), "probe_run.json: n_permutations")
     add("NBootstrap", num(r.run["n_bootstrap"]), "probe_run.json: n_bootstrap")
     add("SweepMinutes", minutes(r.run["total_s"]), "probe_run.json: total_s")
@@ -569,6 +581,7 @@ def macros(r: Results) -> list[Macro]:
         add(f"Params{cap}", millions(encoder_params(r, size)), f"embedding_timing.json: sizes.{size} C2 encoder_params")
         add(f"EmbedMinutes{cap}", minutes(r.timing["sizes"][size]["wall_clock_s"]),
             f"embedding_timing.json: sizes.{size}.wall_clock_s")  # fmt: skip
+        add(f"FeatDim{cap}", num(c.ENCODER_DIM[size]), f"contracts.py: ENCODER_DIM[{size!r}], checked by C7")
 
     # G0
     for key, nm in (("ubm_tiny_tokens", "Ubm"), ("raw_signal", "Raw"), ("shuffled_label_null", "Null")):
@@ -627,6 +640,9 @@ def macros(r: Results) -> list[Macro]:
             f"derived: H2 conditions with verdict {verdict}")  # fmt: skip
     for k in COMPARATORS:
         condition_macros("Comp", summary_row(r.summary, COMPARATOR_ANALYSIS, "condition", k), holm=False)
+    mdm = r.comparators[r.comparators["condition"] == "riemann_mdm"]
+    add("CompRiemannMdmNAtChance", num(int((mdm["balanced_accuracy"] == 0.5).sum())),
+        "derived: riemann_mdm patients with balanced_accuracy exactly 0.5, per_patient_comparators.csv")  # fmt: skip
 
     # H3
     within = summary_row(r.summary, H3A_ANALYSIS, "condition", H3_CONDITION)
@@ -646,6 +662,13 @@ def macros(r: Results) -> list[Macro]:
     add("HthreeaLowerEdgeFolds", num(lower), "derived: H3a folds with alpha 1e-2, per_patient_h3a.csv")
     add("HthreeaUpperEdgeFolds", num(upper), "derived: H3a folds with alpha 1e6, per_patient_h3a.csv")
     add("HthreeaFolds", num(folds), "derived: H3a folds, per_patient_h3a.csv")
+    per_patient_folds = r.h3a["alphas"].str.count(";") + 1
+    train_trials = r.h3a["n_trials"] * (per_patient_folds - 1) / per_patient_folds
+    if train_trials.nunique() != 1:
+        raise ValueError(f"per_patient_h3a.csv: training trials per fold differ across patients {set(train_trials)}")
+    add("WithinTrainTrials", num(int(train_trials.iloc[0])),
+        "derived: n_trials x (folds - 1) / folds, the training trials of each within-subject fold, "
+        "per_patient_h3a.csv")  # fmt: skip
 
     # section 6
     b = "shuffled_minus_blocked_balanced_accuracy"
@@ -715,6 +738,8 @@ def macros(r: Results) -> list[Macro]:
     add(f"{n}Gpu", a["gpu"], f"{A}: gpu{X}", "text")
     add(f"{n}WallMinutes", minutes(a["wall_clock_s"]), f"{A}: wall_clock_s{X}")
     add(f"{n}TrainMinutes", minutes(a["training_time_s"]), f"{A}: training_time_s{X}")
+    add(f"{n}TrainableParams", millions(a["metrics_all"]["n_trainable_params"]),
+        f"{A}: metrics_all.n_trainable_params{X}")  # fmt: skip
 
     names = [m.name for m in out]
     bad = [n for n in names if not re.fullmatch(r"[A-Za-z]+", n)]
@@ -768,7 +793,33 @@ def _percent_axis(ax, axis: str = "y") -> None:
     (ax.yaxis if axis == "y" else ax.xaxis).set_major_formatter(PercentFormatter(1.0, decimals=0))
 
 
+SUPTITLE_TOP_IN = 0.12  # white space above every figure title
+
+
+def _suptitle(fig, text: str) -> None:
+    """Figure title SUPTITLE_TOP_IN below the top edge, so no figure crops its title. Constrained layout reserves
+    no room for an explicitly placed title, so the layout rectangle is lowered by the offset, the title's measured
+    height and one h_pad."""
+    height = fig.get_figheight()
+    title = fig.suptitle(text, fontsize=8.5, fontweight="bold", x=0.01, ha="left", va="top",
+                         y=1 - SUPTITLE_TOP_IN / height)  # fmt: skip
+    title_in = title.get_window_extent(fig.canvas.get_renderer()).height / fig.dpi
+    engine = fig.get_layout_engine()
+    engine.set(rect=(0, 0, 1, 1 - (SUPTITLE_TOP_IN + title_in + engine.get()["h_pad"]) / height))
+
+
+def _freeze_layout(fig) -> None:
+    """Run constrained layout once, then fix every axes at its position rounded to 1e-6 of the figure: the solver's
+    last-bit floating-point noise otherwise reaches the PDF's text coordinates and breaks byte-identical output."""
+    fig.canvas.draw()
+    boxes = [(ax, np.round(ax.get_position(original=True).bounds, 6)) for ax in fig.axes]
+    fig.set_layout_engine("none")
+    for ax, bounds in boxes:
+        ax.set_position(bounds)
+
+
 def save(fig, figures_dir: Path, stem: str) -> list[Path]:
+    _freeze_layout(fig)
     figures_dir = Path(figures_dir)
     figures_dir.mkdir(parents=True, exist_ok=True)
     paths = [figures_dir / f"{stem}.pdf", figures_dir / f"{stem}.png"]
@@ -779,7 +830,7 @@ def save(fig, figures_dir: Path, stem: str) -> list[Path]:
 
 # --------------------------------------------------------------------------- figure 1
 def figure_1(r: Results):
-    fig = plt.figure(figsize=(WIDTH_IN, 3.6), layout="constrained")
+    fig = plt.figure(figsize=(WIDTH_IN, 3.3), layout="constrained")
     gs = fig.add_gridspec(1, 2, width_ratios=[1.0, 3.3])
     ax_g0, ax = fig.add_subplot(gs[0]), fig.add_subplot(gs[1])
 
@@ -833,7 +884,8 @@ def figure_1(r: Results):
     ax.axvline(divider, color=LIGHT_GREY, lw=0.6)
     ax.text(np.mean(xs[: len(H2_CONDITIONS)]), top - 0.012, "UBM v0.1, H2 family (Holm over 8)", ha="center",
             va="top", fontsize=6.5, color=OI["black"])  # fmt: skip
-    ax.text(np.mean(xs[len(H2_CONDITIONS):]), top - 0.012, "Section 8a comparators", ha="center", va="top",
+    ax.text(np.mean(xs[len(H2_CONDITIONS):]), top - 0.012, "Baseline comparators (prereg §8a)", ha="center",
+            va="top",
             fontsize=6.5)  # fmt: skip
     ax.set_xticks(xs, [TICK[k] for k in conditions])
     ax.set_xlim(xs[0] - 0.6, xs[-1] + 0.6)
@@ -848,13 +900,13 @@ def figure_1(r: Results):
     ]
     fig.legend(handles=handles, loc="outside lower center", ncol=3, frameon=False, handletextpad=0.4,
                columnspacing=1.2)  # fmt: skip
-    fig.suptitle("Same pipeline, two worlds", fontsize=8.5, fontweight="bold", x=0.01, ha="left")
+    _suptitle(fig, "Positive control (MNE sample) vs. acute-stroke transfer (Liu 2024)")
     return fig
 
 
 # --------------------------------------------------------------------------- figure 2
 def figure_2(r: Results):
-    fig = plt.figure(figsize=(WIDTH_IN, 3.1), layout="constrained")
+    fig = plt.figure(figsize=(WIDTH_IN, 2.8), layout="constrained")
     gs = fig.add_gridspec(1, 3, width_ratios=[1.25, 0.9, 1.25])
     ax_s, ax_h, ax_l = (fig.add_subplot(gs[i]) for i in range(3))
 
@@ -919,10 +971,9 @@ def figure_2(r: Results):
     ax_l.set_ylim(ys.min() - 0.7, ys.max() + 1.6)
     ax_l.set_xlabel("Shuffled − blocked balanced accuracy (pp)")
     ax_l.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:+.0f}" if v else "0"))
-    ax_l.set_title("C  Section 6 temporal-leakage diagnostic")
+    ax_l.set_title("C  Temporal-leakage diagnostic (prereg §6)", loc="right")  # wider than the axes: extends left
     _badge(ax_l, "diagnostic, not a performance score", color=OI["purple"])
-    fig.suptitle("Encoder size, subject shift, and split design", fontsize=8.5, fontweight="bold", x=0.01,
-                 ha="left")  # fmt: skip
+    _suptitle(fig, "Encoder size, subject shift, and split design")
     return fig
 
 
@@ -940,7 +991,7 @@ def _azimuthal(positions: np.ndarray) -> np.ndarray:
 
 def figure_3(r: Results):
     mont = montage(r.montage)
-    fig = plt.figure(figsize=(WIDTH_IN, 5.6), layout="constrained")
+    fig = plt.figure(figsize=(WIDTH_IN, 5.1), layout="constrained")
     gs = fig.add_gridspec(2, 2, height_ratios=[1.15, 1.0], width_ratios=[1.0, 1.15])
     ax_a = fig.add_subplot(gs[0, :])
     ax_b, ax_c = fig.add_subplot(gs[1, 0]), fig.add_subplot(gs[1, 1])
@@ -1007,17 +1058,20 @@ def figure_3(r: Results):
     ax_c.set_ylim(bacc.min() - 0.12, bacc.max() + 0.08)
     _badge(ax_c, "EXPLORATORY")
     ax_c.set_title("C  Clip fraction vs accuracy")
-    fig.suptitle("Signal-physics telemetry", fontsize=8.5, fontweight="bold", x=0.01, ha="left")
+    _suptitle(fig, "Signal quality and montage checks")
     return fig
 
 
 # --------------------------------------------------------------------------- entry point
-def make_all(results_dir: Path, figures_dir: Path, tables_path: Path, macros_path: Path) -> list[Path]:
-    """Write tables.tex, macros.tex and the three figures from results/ alone; return every written path."""
+def make_all(results_dir: Path, figures_dir: Path, tables_path: Path, macros_path: Path,
+             supplementary_path: Path) -> list[Path]:  # fmt: skip
+    """Write tables.tex, tables_supplementary.tex, macros.tex and the three figures from results/ alone; return every
+    written path."""
     r = load_results(results_dir)
     Path(tables_path).write_text(tables_tex(r))
+    Path(supplementary_path).write_text(supplementary_tables_tex(r))
     Path(macros_path).write_text(macros_tex(macros(r)))
-    written = [Path(tables_path), Path(macros_path)]
+    written = [Path(tables_path), Path(supplementary_path), Path(macros_path)]
     with plt.rc_context(STYLE):
         for key, build in (("fig1", lambda: figure_1(r)), ("fig2", lambda: figure_2(r)),
                            ("fig3", lambda: figure_3(r))):  # fmt: skip

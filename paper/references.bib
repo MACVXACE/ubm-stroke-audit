@@ -4,6 +4,11 @@
 % MOABB pull requests against their GitHub pages. Numbers quoted from these works in the paper come from
 % PREREGISTRATION.md section 9, recorded before any result.
 
+% IEEEtran.bst control: print repeated author names in full, so [7] does not render as a bare dash
+@IEEEtranBSTCTL{IEEEexample:BSTcontrol,
+  CTLdash_repeated_names = "no"
+}
+
 @misc{banville2026universal,
   title        = {{Universal Brain Model}: A unified architecture to scale with human brain activity},
   author       = {Banville, Hubert and d'Ascoli, St{\'e}phane and Dahan, Simon and Gadonneix, Julien and

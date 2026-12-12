@@ -44,7 +44,7 @@ def regenerated(tmp_path_factory):
     t0 = time.perf_counter()
     run = subprocess.run(
         [sys.executable, str(SCRIPT), "--figures", str(out / "figures"), "--tables", str(out / "tables.tex"),
-         "--macros", str(out / "macros.tex")],
+         "--macros", str(out / "macros.tex"), "--supplementary-tables", str(out / "tables_supplementary.tex")],
         capture_output=True, text=True, check=True,
     )  # fmt: skip
     return out, time.perf_counter() - t0, run.stdout
@@ -58,7 +58,7 @@ def test_script_regenerates_tables_and_figures_in_under_10_s(regenerated):
     for stem in report.FIGURES.values():
         for ext in ("pdf", "png"):
             assert (out / "figures" / f"{stem}.{ext}").stat().st_size > 10_000
-    assert "regenerated 8 files" in stdout
+    assert "regenerated 9 files" in stdout
 
 
 def test_pngs_are_300_dpi_and_pdfs_are_vector(regenerated):
@@ -84,6 +84,8 @@ def test_regenerated_figures_are_byte_identical_to_the_committed_ones(regenerate
 def test_regenerated_tables_match_the_committed_inputs(regenerated, results):
     out, _, _ = regenerated
     assert (out / "tables.tex").read_text() == report.tables_tex(results)
+    assert (out / "tables_supplementary.tex").read_text() == report.supplementary_tables_tex(results)
+    assert (out / "tables_supplementary.tex").read_text() == (RESULTS / "tables_supplementary.tex").read_text()
     assert (out / "macros.tex").read_text() == report.macros_tex(report.macros(results))
 
 
@@ -99,6 +101,8 @@ def test_report_runs_on_a_fresh_clone_without_data(tmp_path):
     assert run.returncode == 0, run.stderr
     assert not (clone / "data").exists()
     assert (clone / "results" / "tables.tex").read_text() == (RESULTS / "tables.tex").read_text()
+    assert (clone / "results" / "tables_supplementary.tex").read_text() == (
+        RESULTS / "tables_supplementary.tex").read_text()  # fmt: skip
     assert (clone / "results" / "macros.tex").read_text() == (RESULTS / "macros.tex").read_text()
     assert all((clone / "figures" / f"{s}.pdf").is_file() for s in report.FIGURES.values())
 
@@ -133,7 +137,7 @@ def numeric_cells() -> list[float]:
 
 def test_every_number_in_tables_traces_to_a_results_cell(results):
     allowed = {fmt(v) for v in set(numeric_cells()) for fmt in report.FORMATTERS}
-    tex = report.tables_tex(results)
+    tex = report.tables_tex(results) + report.supplementary_tables_tex(results)
     found = re.findall(r"\\res\{((?:[^{}]|\{[^{}]*\})*)\}", tex)
     assert len(found) > 200 and all("\\res{" in table for table in tex.split("\\end{tabular}")[:-1])
     untraced = sorted({v for v in found if v not in allowed})
@@ -142,7 +146,7 @@ def test_every_number_in_tables_traces_to_a_results_cell(results):
 
 def test_no_result_digits_outside_res_in_table_bodies(results):
     """Inside the tabular bodies every digit after the row label belongs to a \\res{} value."""
-    tex = report.tables_tex(results)
+    tex = report.tables_tex(results) + report.supplementary_tables_tex(results)
     for body in re.findall(r"\\midrule\n(.*?)\\bottomrule", tex, flags=re.S):
         for line in body.strip().splitlines():
             cells = line.split(" & ", 1)[1]
@@ -201,7 +205,8 @@ def test_saved_clip_correlation_is_reproduced(results):
 
 
 # --------------------------------------------------------------------------- figures
-def overlapping_texts(fig) -> list[tuple[str, str]]:
+def drawn_text_boxes(fig) -> list:
+    """(text, window extent) of every text the figure actually draws."""
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
     hidden = set()  # tick labels outside the view limits are never drawn
@@ -216,6 +221,11 @@ def overlapping_texts(fig) -> list[tuple[str, str]]:
             bb = t.get_window_extent(renderer)
             if bb.width > 0 and bb.height > 0:
                 boxes.append((t.get_text(), bb))
+    return boxes
+
+
+def overlapping_texts(fig) -> list[tuple[str, str]]:
+    boxes = drawn_text_boxes(fig)
     pairs = []
     for (a, ba), (b, bb) in itertools.combinations(boxes, 2):
         dx = min(ba.x1, bb.x1) - max(ba.x0, bb.x0)
@@ -335,7 +345,16 @@ def recomputed_derived() -> dict[str, str]:
     split_of = {int(sid.split("/")[-1]): split for split, ids in att["split_subject_ids"].items() for sid in ids}
     leak_rows = summary[summary["analysis"] == "temporal-leakage diagnostic"]
     assert len(leak_rows) == 8
+    comparators = pd.read_csv(RESULTS / "per_patient_comparators.csv")
+    mdm = comparators[comparators["condition"] == "riemann_mdm"]
+    assert len(mdm) == 47
+    n_trials = int(h2.drop_duplicates("patient")["n_trials"].sum())
+    n_folds = {len(cell.split(";")) for cell in h3a["alphas"]}
+    assert n_folds == {5} and set(h3a["n_trials"]) == {40}
     return {
+        "NTrialsTotalGrouped": f"{n_trials // 1000}{{,}}{n_trials % 1000:03d}",
+        "CompRiemannMdmNAtChance": str(int((mdm["balanced_accuracy"] == 0.5).sum())),
+        "WithinTrainTrials": str(40 * 4 // 5),
         "LeakNNegative": str(int((leak_rows["shuffled_minus_blocked_balanced_accuracy_mean"] < 0).sum())),
         "LeakNCiBelowZero": str(int((leak_rows["shuffled_minus_blocked_balanced_accuracy_ci95_high"] < 0).sum())),
         "ExploratoryAttentiveSubFifteenSplit": split_of[15],
@@ -383,6 +402,10 @@ def test_every_macro_traces_to_a_results_cell_or_is_recomputed(results):
     derived = recomputed_derived()
     seen_derived = set()
     for m in report.macros(results):
+        if m.source.startswith("contracts.py:"):  # a design constant that contract C7 enforces on every embedding
+            size = re.fullmatch(r"FeatDim(Xtiny|Tiny|Small|Base)", m.name).group(1).lower()
+            assert m.value == str(c.ENCODER_DIM[size]) and f"ENCODER_DIM[{size!r}]" in m.source, m
+            continue
         if m.source.startswith("derived:"):
             assert m.value == derived[m.name], (m.name, m.value, derived[m.name])
             seen_derived.add(m.name)
@@ -416,7 +439,7 @@ def test_exploratory_attentive_macros_are_labelled_and_complete(results):
     assert {m.name.removeprefix(EXPLORATORY_PREFIX) for m in ms} >= {
         "Acc", "BAcc", "Auroc", "NSubjects", "SubFourSplit", "SubFiveSplit", "DuplicateCrossSplit", "Sha", "Gpu",
         "WallMinutes", "SubFifteenSplit", "SubTwentySplit", "SubFortyThreeSplit", "SubFortySevenSplit",
-        "SubFortyNineSplit", "OverlapCrossSplit", "Python", "Moabb",
+        "SubFortyNineSplit", "OverlapCrossSplit", "Python", "Moabb", "TrainableParams",
     }  # fmt: skip
     assert all("EXPLORATORY" in m.source and "exploratory_attentive.json" in m.source for m in ms)
     tex = (RESULTS / "macros.tex").read_text()
@@ -437,7 +460,8 @@ def test_exploratory_attentive_run_stays_out_of_the_tables(tmp_path):
     (tmp_path / "exploratory_attentive.json").write_text(json.dumps(att))
     changed, original = report.load_results(tmp_path), report.load_results(RESULTS)
     assert report.tables_tex(changed) == report.tables_tex(original)
-    assert EXPLORATORY_PREFIX not in report.tables_tex(original)
+    assert report.supplementary_tables_tex(changed) == report.supplementary_tables_tex(original)
+    assert EXPLORATORY_PREFIX not in report.tables_tex(original) + report.supplementary_tables_tex(original)
     value = {m.name: m.value for m in report.macros(changed)}["ExploratoryAttentiveBAcc"]
     assert value == "12.35"
 
@@ -460,9 +484,42 @@ def test_figure_3c_reports_the_smallest_clip_p_exactly(results):
     assert f"smallest unadjusted p over all 11 LOSO conditions: {report.pval(results.clip_corr['spearman_p'].min())}" in texts
 
 
-def test_figure_2_title_is_neutral(results):
+FIGURE_TITLES = {
+    "figure_1": "Positive control (MNE sample) vs. acute-stroke transfer (Liu 2024)",
+    "figure_2": "Encoder size, subject shift, and split design",
+    "figure_3": "Signal quality and montage checks",
+}
+
+
+PREREG_LABELS = {
+    "figure_1": ["Baseline comparators (prereg §8a)"],
+    "figure_2": ["C  Temporal-leakage diagnostic (prereg §6)"],
+}
+
+
+@pytest.mark.parametrize("key", FIGURE_TITLES)
+def test_no_text_is_cut_off_at_the_figure_edge(results, key):
     with plt.rc_context(report.STYLE):
-        fig = report.figure_2(results)
-        title = fig.get_suptitle()
+        fig = getattr(report, key)(results)
+        edge = fig.bbox
+        cut = [text for text, bb in drawn_text_boxes(fig)
+               if not (edge.x0 <= bb.x0 and bb.x1 <= edge.x1 and edge.y0 <= bb.y0 and bb.y1 <= edge.y1)]  # fmt: skip
         plt.close(fig)
-    assert title == "Encoder size, subject shift, and split design"
+    assert not cut, f"{key}: text outside the figure: {cut}"
+
+
+@pytest.mark.parametrize("key", FIGURE_TITLES)
+def test_figure_titles_are_descriptive_with_room_above(results, key):
+    """Neutral titles; pre-registration sections named as such (prereg §6, §8a), never as sections of the paper;
+    at least 0.1 in of white space above the title, so it is never clipped."""
+    with plt.rc_context(report.STYLE):
+        fig = getattr(report, key)(results)
+        fig.canvas.draw()
+        texts = [t.get_text() for t in fig.findobj(Text)]
+        (title,) = [t for t in fig.texts if t.get_text() == fig.get_suptitle()]
+        top_px, height_px, dpi = title.get_window_extent().y1, fig.bbox.height, fig.dpi
+        plt.close(fig)
+    assert fig.get_suptitle() == FIGURE_TITLES[key]
+    assert not [t for t in texts if re.search(r"\bSection\b|two worlds|telemetry", t)], texts
+    assert set(PREREG_LABELS.get(key, ())) <= set(texts), texts
+    assert (height_px - top_px) / dpi >= 0.1, f"{key}: {(height_px - top_px) / dpi:.3f} in above the title"

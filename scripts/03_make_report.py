@@ -1,4 +1,5 @@
-"""Regenerate results/tables.tex, results/macros.tex and figures/fig{1,2,3}_*.{pdf,png} from results/ (report.py).
+"""Regenerate results/tables.tex, results/tables_supplementary.tex, results/macros.tex and
+figures/fig{1,2,3}_*.{pdf,png} from results/ (report.py).
 
 Reads results/ only, so it runs on a fresh clone without data/. ``--export-montage-from data/raw_windows`` first
 re-exports results/montage_mni305.csv (template channel positions) from the cached Processor windows written by
@@ -25,11 +26,12 @@ def main() -> None:
     parser.add_argument("--figures", type=Path, default=REPO / "figures")
     parser.add_argument("--tables", type=Path, default=REPO / "results" / "tables.tex")
     parser.add_argument("--macros", type=Path, default=REPO / "results" / "macros.tex")
+    parser.add_argument("--supplementary-tables", type=Path, default=REPO / "results" / "tables_supplementary.tex")
     parser.add_argument("--export-montage-from", type=Path, default=None, metavar="RAW_WINDOWS_DIR")
     args = parser.parse_args()
     if args.export_montage_from is not None:
         print(report.write_montage_csv(args.export_montage_from, args.results / report.MONTAGE_CSV))
-    written = report.make_all(args.results, args.figures, args.tables, args.macros)
+    written = report.make_all(args.results, args.figures, args.tables, args.macros, args.supplementary_tables)
     for path in written:
         print(path)
     print(f"regenerated {len(written)} files in {time.perf_counter() - t0:.2f} s")

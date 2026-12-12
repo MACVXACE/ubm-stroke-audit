@@ -18,7 +18,7 @@ Shuffled-label null & \res{26.62} $\pm$ \res{4.60} & \res{26.71} $\pm$ \res{4.67
 
 \begin{table*}[t]
 \centering\scriptsize
-\caption{H2, primary family: leave-one-subject-out linear probe, \res{47} patients. Accuracy and balanced accuracy (BAcc) in \%, BAcc 95\% and 90\% paired-bootstrap CIs (\res{10000} resamples); one-sided Wilcoxon signed-rank vs 50\% ($W$, patients not at 50\%, $p$), Holm over the 8 conditions; 95th percentile of the \res{1000}-permutation null; patients whose fold chose an alpha at a grid edge. Signal: Holm $p<.05$ and mean above the null 95th percentile; equivalent: 90\% CI inside [47, 53]\%.}
+\caption{H2 (primary): leave-one-subject-out linear probe, \res{47} patients. Accuracy and balanced accuracy (BAcc) in \%; BAcc 95\% and 90\% paired-bootstrap CIs (\res{10000} resamples); one-sided Wilcoxon signed-rank vs 50\% ($W$, patients not at 50\%, $p$), Holm over the 8 conditions; 95th percentile of the \res{1000}-permutation null; patients with a grid-edge alpha. Verdicts as defined in Section II.}
 \label{tab:h2}
 \begin{tabular}{lccccrrrrrrl}
 \toprule
@@ -38,7 +38,7 @@ base registers & \res{51.60} & \res{51.60} & [\res{49.84}, \res{53.46}] & [\res{
 
 \begin{table*}[t]
 \centering\scriptsize
-\caption{Section 8a comparators, same patients, trials, window and folds as H2, outside the Holm family (unadjusted $p$). The raw-signal control has a permutation null; CSP-LDA and Riemannian MDM do not (deviation D3), so their signal criterion is Wilcoxon $p<.05$ alone. Columns as in Table~\ref{tab:h2}.}
+\caption{Baseline comparators (prereg~\S8a): same patients, trials, window and folds as H2, outside the Holm family (unadjusted $p$). CSP-LDA and Riemannian MDM have no permutation null (deviation D3). Columns as in Table~\ref{tab:h2}.}
 \label{tab:comparators}
 \begin{tabular}{lccccrrrrrl}
 \toprule
@@ -53,7 +53,7 @@ Riemann MDM & \res{50.59} & \res{50.59} & [\res{49.31}, \res{51.97}] & [\res{49.
 
 \begin{table*}[t]
 \centering\scriptsize
-\caption{H3 (secondary). First row: within-subject balanced accuracy and accuracy in \% with 95\% bootstrap CI (5 contiguous chronological blocks). Other rows: paired per-patient differences in percentage points with 95\% paired-bootstrap CI; each hypothesis asks for a balanced-accuracy CI above 0.}
+\caption{H3 (secondary). First row: within-subject score in \% with 95\% bootstrap CI (5 contiguous chronological blocks); other rows: paired per-patient differences in percentage points with 95\% paired-bootstrap CI.}
 \label{tab:h3}
 \begin{tabular}{lccc}
 \toprule
@@ -69,7 +69,7 @@ H3c: registers $-$ tokens, LOSO base & \res{+0.43} [\res{-1.49}, \res{+2.39}] & 
 
 \begin{table}[t]
 \centering\scriptsize
-\caption{Section 6 temporal-leakage diagnostic, \emph{not a performance score}: within-subject shuffled (stratified, shuffled 5-fold) minus blocked (chronological 5-fold) score, mean per-patient difference in percentage points with 95\% paired-bootstrap CI, and patients with a grid-edge alpha in either arm.}
+\caption{Temporal-leakage diagnostic (prereg~\S6), \emph{not a performance score}: within-subject shuffled minus chronological 5-fold score (pp; 95\% paired-bootstrap CI) and patients with a grid-edge alpha.}
 \label{tab:leakage}
 \begin{tabular}{lccr}
 \toprule
@@ -83,29 +83,6 @@ small tokens & \res{-2.66} [\res{-4.89}, \res{-0.48}] & \res{-2.66} [\res{-4.89}
 small registers & \res{-2.71} [\res{-5.32}, \res{-0.27}] & \res{-2.71} [\res{-5.32}, \res{-0.27}] & \res{37} \\
 base tokens & \res{-2.93} [\res{-5.05}, \res{-0.80}] & \res{-2.93} [\res{-5.05}, \res{-0.80}] & \res{39} \\
 base registers & \res{-3.19} [\res{-5.32}, \res{-1.22}] & \res{-3.19} [\res{-5.32}, \res{-1.22}] & \res{41} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[t]
-\centering\scriptsize
-\caption{\textbf{Exploratory} (section 8, not a hypothesis test): Spearman correlation between each patient's mean $\pm$20 clip fraction over the 29 channels and LOSO balanced accuracy, unadjusted.}
-\label{tab:clip}
-\begin{tabular}{lrrr}
-\toprule
-Condition & $n$ & Spearman $\rho$ & $p$ \\
-\midrule
-xtiny tokens & \res{47} & \res{+0.109} & \res{0.466} \\
-xtiny registers & \res{47} & \res{-0.119} & \res{0.424} \\
-tiny tokens & \res{47} & \res{-0.012} & \res{0.935} \\
-tiny registers & \res{47} & \res{+0.083} & \res{0.580} \\
-small tokens & \res{47} & \res{-0.187} & \res{0.208} \\
-small registers & \res{47} & \res{-0.115} & \res{0.442} \\
-base tokens & \res{47} & \res{-0.105} & \res{0.483} \\
-base registers & \res{47} & \res{-0.176} & \res{0.238} \\
-raw signal & \res{47} & \res{-0.012} & \res{0.935} \\
-CSP-LDA & \res{47} & \res{-0.157} & \res{0.293} \\
-Riemann MDM & \res{47} & \res{+0.009} & \res{0.952} \\
 \bottomrule
 \end{tabular}
 \end{table}
