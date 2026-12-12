@@ -74,3 +74,17 @@ the files read):
     config merge is read from the YAML files, not from a run: [UNVERIFIED] until the run logs its resolved config.
 - Results go to `results/exploratory_attentive.json` (accuracy and balanced accuracy on the test split, the resolved
   config, test subjects, MOABB and package versions), labelled exploratory.
+
+## D5, 2026-12-12, before the section 8 exploratory attentive-probe run (corrects D4)
+
+D4 states that the run uses "`Experiment.seed` 0 (NeuralBench's `defaults/config.yaml`)". That is wrong. In
+neuralbench 0.5.0, `build_experiment_configs` crosses every config with `defaults/grid.yaml`, which replaces the seed
+with `[33, 34, 35]`; the `neuralbench` CLI therefore launches three runs. Only `--prepare` (1 epoch, 1 batch) and
+`--debug` (2 epochs, 5 batches) keep a single seed, and neither trains in full.
+
+The single exploratory Colab T4 run therefore uses seed 33, the grid's first. It calls the two functions the CLI
+calls, `neuralbench.experiment_config.build_experiment_configs` (device `eeg`, task `motor_imagery`, model
+`universal_brain_eeg`, dataset `_liu2024imagery`, checkpoint `hf://facebook/universal-brain-base@v0.1`, wrapper
+`frozen_no-agg_attentive`), keeps the one config whose seed is 33, and runs it with
+`neuralbench.main.BenchmarkAggregator(...).prepare()`. The rest of D4's scope is unchanged. Seeds 34 and 35 are not
+run.
