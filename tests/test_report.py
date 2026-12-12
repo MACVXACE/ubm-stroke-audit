@@ -29,6 +29,7 @@ RESULT_FILES = (
     "summary_metrics.csv", "per_patient_h2.csv", "per_patient_comparators.csv", "per_patient_h3a.csv",
     "per_patient_leakage.csv", "permutation_nulls.csv", "clip_log.csv", "exploratory_clip_corr.csv",
     "g0_positive_control.json", "probe_run.json", "embedding_timing.json", "montage_mni305.csv",
+    "exploratory_attentive.json",
 )  # fmt: skip
 
 
@@ -320,7 +321,16 @@ def recomputed_derived() -> dict[str, str]:
             shares["lower"].append(sum(x == 0.01 for x in a) / len(a))
             shares["upper"].append(sum(x == 1e6 for x in a) / len(a))
     verdicts = summary.loc[summary["analysis"] == "H2 LOSO", "verdict"].value_counts()
+    att = json.loads((RESULTS / "exploratory_attentive.json").read_text())
+    split_of = {int(sid.split("/")[-1]): split for split, ids in att["split_subject_ids"].items() for sid in ids}
     return {
+        "ExploratoryAttentiveNTrain": str(len(att["split_subject_ids"]["train"])),
+        "ExploratoryAttentiveNVal": str(len(att["split_subject_ids"]["val"])),
+        "ExploratoryAttentiveNTest": str(len(att["split_subject_ids"]["test"])),
+        "ExploratoryAttentiveNTestTrials": str(sum(att["trials_per_subject_per_split"]["test"].values())),
+        "ExploratoryAttentiveNPreregExcludedPresent": str(sum(p in split_of for p in (5, 15, 49))),
+        "ExploratoryAttentiveDuplicateCrossSplit": "yes" if split_of[4] != split_of[5] else "no",
+        "ExploratoryAttentiveSha": att["hf_universal_brain_base_v0.1_sha"][:8],
         "NPatients": str(len(json.loads((RESULTS / "probe_run.json").read_text())["patients"])),
         "NTrialsTotal": str(int(h2.drop_duplicates("patient")["n_trials"].sum())),
         "ClipNFlagged": str(len(timing["c5"]["flagged_above_5pct"])),
@@ -376,6 +386,45 @@ def test_headline_macros_exist(results):
     assert {"NPatients", "NTrialsTotal", "NPermutations", "NBootstrap", "ParamsXtiny", "ParamsBase",
             "ClipCohortMedianPct", "ClipPeakPct", "HthreeaDiff", "HthreebDiff", "HthreecDiff", "GzeroUbmAcc",
             "GzeroUbmBAcc", "SweepMinutes", "EmbedMinutes"} <= names  # fmt: skip
+
+
+EXPLORATORY_PREFIX = "ExploratoryAttentive"
+
+
+def test_exploratory_attentive_macros_are_labelled_and_complete(results):
+    ms = [m for m in report.macros(results) if m.name.startswith(EXPLORATORY_PREFIX)]
+    assert {m.name.removeprefix(EXPLORATORY_PREFIX) for m in ms} >= {
+        "Acc", "BAcc", "Auroc", "NSubjects", "SubFourSplit", "SubFiveSplit", "DuplicateCrossSplit", "Sha", "Gpu",
+        "WallMinutes",
+    }  # fmt: skip
+    assert all("EXPLORATORY" in m.source and "exploratory_attentive.json" in m.source for m in ms)
+    tex = (RESULTS / "macros.tex").read_text()
+    assert all(f"\\newcommand{{\\{m.name}}}" in tex for m in ms)
+    assert next(m for m in ms if m.name == "ExploratoryAttentiveSha").value == c.PINNED_COMMITS["base"][:8]
+
+
+def test_exploratory_attentive_run_stays_out_of_the_tables(tmp_path):
+    """Perturb the exploratory run in a copy of results/: macros follow it, tables.tex (H2/H3 included) does not."""
+    for name in RESULT_FILES:
+        shutil.copy(RESULTS / name, tmp_path / name)
+    att = json.loads((tmp_path / "exploratory_attentive.json").read_text())
+    att["test_bal_acc"] = 0.123456
+    (tmp_path / "exploratory_attentive.json").write_text(json.dumps(att))
+    changed, original = report.load_results(tmp_path), report.load_results(RESULTS)
+    assert report.tables_tex(changed) == report.tables_tex(original)
+    assert EXPLORATORY_PREFIX not in report.tables_tex(original)
+    value = {m.name: m.value for m in report.macros(changed)}["ExploratoryAttentiveBAcc"]
+    assert value == "12.35"
+
+
+def test_exploratory_attentive_run_must_use_the_pinned_base_checkpoint(tmp_path):
+    for name in RESULT_FILES:
+        shutil.copy(RESULTS / name, tmp_path / name)
+    att = json.loads((tmp_path / "exploratory_attentive.json").read_text())
+    att["hf_universal_brain_base_v0.1_sha"] = "0" * 40
+    (tmp_path / "exploratory_attentive.json").write_text(json.dumps(att))
+    with pytest.raises(ValueError, match="C1 pins base"):
+        report.load_results(tmp_path)
 
 
 def test_figure_3c_reports_the_smallest_clip_p_exactly(results):

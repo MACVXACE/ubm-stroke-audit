@@ -1,5 +1,5 @@
 """Tables and figures from results/ (PREREGISTRATION.md section 11): every number comes from results/*.csv or
-results/g0_positive_control.json; nothing is typed by hand.
+results/*.json; nothing is typed by hand.
 
 - ``results/tables.tex``: G0, H2, section 8a comparators, H3, section 6 and the exploratory clip correlation.
   Every result number is wrapped in ``\\res{...}`` so tests can trace it to a results cell.
@@ -121,9 +121,39 @@ class Results:
     run: dict
     timing: dict
     montage: pd.DataFrame
+    attentive: dict
 
 
 MONTAGE_CSV = "montage_mni305.csv"
+ATTENTIVE_JSON = "exploratory_attentive.json"  # section 8 NeuralBench run (D4, D5): macros only, in no table
+
+
+def check_attentive(a: dict) -> dict:
+    """The exploratory NeuralBench run must be labelled exploratory, use the C1-pinned base checkpoint, and agree
+    with its own split lists on the sub-04/sub-05 duplicate pair."""
+    sha = a["hf_universal_brain_base_v0.1_sha"]
+    if sha != c.PINNED_COMMITS["base"]:
+        raise ValueError(f"{ATTENTIVE_JSON}: checkpoint sha {sha}; C1 pins base to {c.PINNED_COMMITS['base']}")
+    if not a["label"].startswith("EXPLORATORY"):
+        raise ValueError(f"{ATTENTIVE_JSON}: label {a['label']!r} does not start with EXPLORATORY")
+    if duplicate_pair_cross_split(a) != a["sub04_sub05_cross_split"]:
+        raise ValueError(f"{ATTENTIVE_JSON}: sub04_sub05_cross_split disagrees with split_subject_ids")
+    return a
+
+
+def attentive_subject_splits(a: dict) -> dict[int, list[str]]:
+    """Patient number -> the NeuralBench splits holding it (subject ids end in the patient number)."""
+    out: dict[int, list[str]] = {}
+    for split, ids in sorted(a["split_subject_ids"].items()):
+        for sid in ids:
+            out.setdefault(int(re.search(r"(\d+)$", sid).group(1)), []).append(split)
+    return out
+
+
+def duplicate_pair_cross_split(a: dict) -> bool:
+    """Whether sub-04 and its identical copy sub-05 (PREREGISTRATION.md section 2) fall in different splits."""
+    s = attentive_subject_splits(a)
+    return s.get(4, []) != s.get(5, []) and bool(s.get(4)) and bool(s.get(5))
 
 
 def load_results(results_dir: Path) -> Results:
@@ -141,6 +171,7 @@ def load_results(results_dir: Path) -> Results:
         run=json.loads((d / "probe_run.json").read_text()),
         timing=json.loads((d / "embedding_timing.json").read_text()),
         montage=pd.read_csv(d / MONTAGE_CSV),
+        attentive=check_attentive(json.loads((d / ATTENTIVE_JSON).read_text())),
     )
     n = len(r.run["patients"])
     for name, df, conditions in (("per_patient_h2", r.h2, H2_CONDITIONS),
@@ -295,7 +326,12 @@ def millions(n) -> str:
     return f"{float(n) / 1e6:.2f}"
 
 
-FORMATTERS = (pct, pct1, pct4, spp, pval, num, rho, minutes, millions)
+def prop3(x) -> str:
+    """A proportion to 3 decimals (AUROC)."""
+    return f"{float(x):.3f}"
+
+
+FORMATTERS = (pct, pct1, pct4, spp, pval, num, rho, minutes, millions, prop3)
 
 
 def res(text: str) -> str:
@@ -635,6 +671,34 @@ def macros(r: Results) -> list[Macro]:
         add(f"{name}P", pval(row["spearman_p"]), src + "spearman_p")
     add("ClipCorrMinP", pval(r.clip_corr["spearman_p"].min()), "derived: min spearman_p, exploratory_clip_corr.csv")
     add("ClipCorrNConditions", num(len(r.clip_corr)), "derived: rows of exploratory_clip_corr.csv")
+
+    # EXPLORATORY section 8 NeuralBench attentive probe (D4, D5): NeuralBench's own split, outside H2/H3, no table
+    a, A, X = r.attentive, ATTENTIVE_JSON, " [EXPLORATORY]"
+    n = "ExploratoryAttentive"
+    add(f"{n}Acc", pct(a["test_acc"]), f"{A}: test_acc{X}")
+    add(f"{n}BAcc", pct(a["test_bal_acc"]), f"{A}: test_bal_acc{X}")
+    add(f"{n}Auroc", prop3(a["metrics_all"]["test/auroc"]), f"{A}: metrics_all.test/auroc{X}")
+    add(f"{n}Seed", num(a["seed"]), f"{A}: seed{X}")
+    add(f"{n}NSubjects", num(a["n_subjects_total"]), f"{A}: n_subjects_total{X}")
+    for split, nm in (("train", "Train"), ("val", "Val"), ("test", "Test")):
+        add(f"{n}N{nm}", num(len(a["split_subject_ids"][split])), f"derived: len(split_subject_ids.{split}), {A}{X}")
+    add(f"{n}NTestTrials", num(sum(a["trials_per_subject_per_split"]["test"].values())),
+        f"derived: sum of trials_per_subject_per_split.test, {A}{X}")  # fmt: skip
+    splits = attentive_subject_splits(a)
+    add(f"{n}NPreregExcludedPresent", num(sum(p in splits for p in c.EXCLUDED_PATIENTS)),
+        f"derived: pre-registered exclusions (sub-05, sub-15, sub-49) present in split_subject_ids, {A}{X}")  # fmt: skip
+    for p, nm in ((4, "Four"), (5, "Five")):
+        where = a[f"sub0{p}_split"]
+        if len(where) != 1:
+            raise ValueError(f"{A}: sub0{p}_split {where}; expected one split")
+        add(f"{n}Sub{nm}Split", where[0], f"{A}: sub0{p}_split{X}", "text")
+    add(f"{n}DuplicateCrossSplit", yes_no(duplicate_pair_cross_split(a)),
+        f"derived: sub-04 and sub-05 in different splits, split_subject_ids, {A}{X}", "text")  # fmt: skip
+    add(f"{n}Sha", a["hf_universal_brain_base_v0.1_sha"][:8],
+        f"derived: first 8 characters of hf_universal_brain_base_v0.1_sha, {A}{X}", "text")  # fmt: skip
+    add(f"{n}Gpu", a["gpu"], f"{A}: gpu{X}", "text")
+    add(f"{n}WallMinutes", minutes(a["wall_clock_s"]), f"{A}: wall_clock_s{X}")
+    add(f"{n}TrainMinutes", minutes(a["training_time_s"]), f"{A}: training_time_s{X}")
 
     names = [m.name for m in out]
     bad = [n for n in names if not re.fullmatch(r"[A-Za-z]+", n)]
