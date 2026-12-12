@@ -19,3 +19,6 @@ CLAUDE.md
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Run logs (structured outputs in results/*.csv and *.json are the record)
+*.log
