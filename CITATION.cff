@@ -2,6 +2,10 @@ cff-version: 1.2.0
 message: "If you use this audit, its code or its results, please cite it as below, together with the dataset and the model it audits."
 title: "Is the Signal There? A Pre-Registered, Positive-Controlled Audit of Meta's Universal Brain Model on Acute-Stroke Motor Imagery"
 type: software
+version: "v1.0"
+doi: "10.5281/zenodo.25125074"
+date-released: 2026-12-12
+repository-code: "https://github.com/MACVXACE/ubm-stroke-audit"
 authors:
   - family-names: Bajpai
     given-names: Varun

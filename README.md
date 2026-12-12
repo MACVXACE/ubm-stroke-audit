@@ -1,6 +1,6 @@
 # Is the signal there? A pre-registered, positive-controlled audit of Meta's Universal Brain Model on acute-stroke motor imagery
 
-[DOI pending v1.0 release] · Code: MIT · Paper: [`paper/main.pdf`](paper/main.pdf)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25125074.svg)](https://doi.org/10.5281/zenodo.25125074) · Code: MIT · Paper: [`paper/main.pdf`](paper/main.pdf)
 
 Does the frozen Universal Brain Model (UBM, Meta FAIR, checkpoints v0.1) carry left/right-hand motor-imagery
 information that transfers to unseen acute-stroke patients (Liu et al. 2024, *Scientific Data* 11:131)? The plan,
