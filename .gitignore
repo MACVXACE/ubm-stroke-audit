@@ -22,3 +22,9 @@ __pycache__/
 
 # Run logs (structured outputs in results/*.csv and *.json are the record)
 *.log
+
+# LaTeX build intermediates (paper/main.pdf is the committed output)
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.out

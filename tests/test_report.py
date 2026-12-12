@@ -323,7 +323,17 @@ def recomputed_derived() -> dict[str, str]:
     verdicts = summary.loc[summary["analysis"] == "H2 LOSO", "verdict"].value_counts()
     att = json.loads((RESULTS / "exploratory_attentive.json").read_text())
     split_of = {int(sid.split("/")[-1]): split for split, ids in att["split_subject_ids"].items() for sid in ids}
+    leak_rows = summary[summary["analysis"] == "temporal-leakage diagnostic"]
+    assert len(leak_rows) == 8
     return {
+        "LeakNNegative": str(int((leak_rows["shuffled_minus_blocked_balanced_accuracy_mean"] < 0).sum())),
+        "LeakNCiBelowZero": str(int((leak_rows["shuffled_minus_blocked_balanced_accuracy_ci95_high"] < 0).sum())),
+        "ExploratoryAttentiveSubFifteenSplit": split_of[15],
+        "ExploratoryAttentiveSubTwentySplit": split_of[20],
+        "ExploratoryAttentiveSubFortyThreeSplit": split_of[43],
+        "ExploratoryAttentiveSubFortySevenSplit": split_of[47],
+        "ExploratoryAttentiveSubFortyNineSplit": split_of[49],
+        "ExploratoryAttentiveOverlapCrossSplit": "yes" if split_of[47] != split_of[49] else "no",
         "ExploratoryAttentiveNTrain": str(len(att["split_subject_ids"]["train"])),
         "ExploratoryAttentiveNVal": str(len(att["split_subject_ids"]["val"])),
         "ExploratoryAttentiveNTest": str(len(att["split_subject_ids"]["test"])),
@@ -395,12 +405,17 @@ def test_exploratory_attentive_macros_are_labelled_and_complete(results):
     ms = [m for m in report.macros(results) if m.name.startswith(EXPLORATORY_PREFIX)]
     assert {m.name.removeprefix(EXPLORATORY_PREFIX) for m in ms} >= {
         "Acc", "BAcc", "Auroc", "NSubjects", "SubFourSplit", "SubFiveSplit", "DuplicateCrossSplit", "Sha", "Gpu",
-        "WallMinutes",
+        "WallMinutes", "SubFifteenSplit", "SubTwentySplit", "SubFortyThreeSplit", "SubFortySevenSplit",
+        "SubFortyNineSplit", "OverlapCrossSplit", "Python", "Moabb",
     }  # fmt: skip
     assert all("EXPLORATORY" in m.source and "exploratory_attentive.json" in m.source for m in ms)
     tex = (RESULTS / "macros.tex").read_text()
     assert all(f"\\newcommand{{\\{m.name}}}" in tex for m in ms)
     assert next(m for m in ms if m.name == "ExploratoryAttentiveSha").value == c.PINNED_COMMITS["base"][:8]
+    att = json.loads((RESULTS / "exploratory_attentive.json").read_text())
+    value = {m.name: m.value for m in ms}
+    assert (value["ExploratoryAttentivePython"], value["ExploratoryAttentiveMoabb"]) == (
+        att["python"], att["versions"]["moabb"])  # fmt: skip
 
 
 def test_exploratory_attentive_run_stays_out_of_the_tables(tmp_path):

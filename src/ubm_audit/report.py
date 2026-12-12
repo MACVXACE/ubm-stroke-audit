@@ -126,6 +126,9 @@ class Results:
 
 MONTAGE_CSV = "montage_mni305.csv"
 ATTENTIVE_JSON = "exploratory_attentive.json"  # section 8 NeuralBench run (D4, D5): macros only, in no table
+# patients whose NeuralBench split the paper reports: pre-registered exclusion sub-15, the D1 trigger-rule patients
+# sub-20 and sub-43, and the overlapping pair sub-47/sub-49 (PREREGISTRATION.md section 2)
+ATTENTIVE_NAMED_PATIENTS = {15: "Fifteen", 20: "Twenty", 43: "FortyThree", 47: "FortySeven", 49: "FortyNine"}
 
 
 def check_attentive(a: dict) -> dict:
@@ -463,7 +466,7 @@ def h3_table(r: Results) -> str:
         "(5 contiguous chronological blocks). Other rows: paired per-patient differences in percentage points with "
         "95\\% paired-bootstrap CI; each hypothesis asks for a balanced-accuracy CI above 0."
     )
-    return _table(caption, "tab:h3", "lccc", "Analysis & Balanced accuracy & Accuracy & CI $>0$", body)
+    return _table(caption, "tab:h3", "lccc", "Analysis & Balanced accuracy & Accuracy & CI $>0$", body, wide=True)
 
 
 def leakage_table(r: Results) -> str:
@@ -652,6 +655,11 @@ def macros(r: Results) -> list[Macro]:
         add(f"{name}Diff", spp(row[f"{b}_mean"]), src + f"{b}_mean")
         add(f"{name}DiffCiLow", spp(row[f"{b}_ci95_low"]), src + f"{b}_ci95_low")
         add(f"{name}DiffCiHigh", spp(row[f"{b}_ci95_high"]), src + f"{b}_ci95_high")
+    leak_rows = [summary_row(r.summary, LEAKAGE_ANALYSIS, "contrast", k) for k in H2_CONDITIONS]
+    add("LeakNNegative", num(sum(row[f"{b}_mean"] < 0 for row in leak_rows)),
+        "derived: section 6 conditions with a negative mean shuffled minus blocked balanced accuracy")  # fmt: skip
+    add("LeakNCiBelowZero", num(sum(row[f"{b}_ci95_high"] < 0 for row in leak_rows)),
+        "derived: section 6 conditions whose 95% CI of shuffled minus blocked balanced accuracy is below 0")  # fmt: skip
     fractions = {"lower": [], "upper": []}
     for _, g in r.leakage.groupby("condition"):
         for arm in ("alphas_blocked", "alphas_shuffled"):
@@ -694,6 +702,14 @@ def macros(r: Results) -> list[Macro]:
         add(f"{n}Sub{nm}Split", where[0], f"{A}: sub0{p}_split{X}", "text")
     add(f"{n}DuplicateCrossSplit", yes_no(duplicate_pair_cross_split(a)),
         f"derived: sub-04 and sub-05 in different splits, split_subject_ids, {A}{X}", "text")  # fmt: skip
+    for p, nm in ATTENTIVE_NAMED_PATIENTS.items():
+        if len(splits.get(p, [])) != 1:
+            raise ValueError(f"{A}: sub-{p:02d} in splits {splits.get(p, [])}; expected one split")
+        add(f"{n}Sub{nm}Split", splits[p][0], f"derived: split holding sub-{p:02d}, split_subject_ids, {A}{X}", "text")
+    add(f"{n}OverlapCrossSplit", yes_no(splits[47] != splits[49]),
+        f"derived: sub-47 and sub-49 in different splits, split_subject_ids, {A}{X}", "text")  # fmt: skip
+    add(f"{n}Python", a["python"], f"{A}: python{X}", "text")
+    add(f"{n}Moabb", a["versions"]["moabb"], f"{A}: versions.moabb{X}", "text")
     add(f"{n}Sha", a["hf_universal_brain_base_v0.1_sha"][:8],
         f"derived: first 8 characters of hf_universal_brain_base_v0.1_sha, {A}{X}", "text")  # fmt: skip
     add(f"{n}Gpu", a["gpu"], f"{A}: gpu{X}", "text")
