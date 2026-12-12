@@ -772,7 +772,7 @@ def save(fig, figures_dir: Path, stem: str) -> list[Path]:
     figures_dir = Path(figures_dir)
     figures_dir.mkdir(parents=True, exist_ok=True)
     paths = [figures_dir / f"{stem}.pdf", figures_dir / f"{stem}.png"]
-    fig.savefig(paths[0])
+    fig.savefig(paths[0], metadata={"CreationDate": None})  # no timestamp: regeneration is byte-identical
     fig.savefig(paths[1], dpi=PNG_DPI)
     return paths
 

@@ -11,8 +11,9 @@
 \usepackage{xcolor}
 \usepackage{seqsplit}
 \usepackage{cite}
+% URLs break only at / . - and similar characters (url's hyphens option), never inside a word as xurl allows
+\PassOptionsToPackage{hyphens}{url}
 \usepackage[hidelinks]{hyperref}
-\usepackage{xurl}
 \setlength{\tabcolsep}{4.5pt}
 \setlength{\emergencystretch}{2em}
 \raggedbottom

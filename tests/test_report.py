@@ -71,6 +71,16 @@ def test_pngs_are_300_dpi_and_pdfs_are_vector(regenerated):
         assert pdf.startswith(b"%PDF") and b"/FontFile2" in pdf  # text kept as embedded TrueType (fonttype 42)
 
 
+def test_regenerated_figures_are_byte_identical_to_the_committed_ones(regenerated):
+    """No timestamp in the PDFs: regenerating leaves git status clean."""
+    out, _, _ = regenerated
+    for stem in report.FIGURES.values():
+        for ext in ("pdf", "png"):
+            fresh, committed = out / "figures" / f"{stem}.{ext}", REPO / "figures" / f"{stem}.{ext}"
+            assert fresh.read_bytes() == committed.read_bytes(), f"{stem}.{ext} differs from the committed file"
+        assert b"/CreationDate" not in (out / "figures" / f"{stem}.pdf").read_bytes()
+
+
 def test_regenerated_tables_match_the_committed_inputs(regenerated, results):
     out, _, _ = regenerated
     assert (out / "tables.tex").read_text() == report.tables_tex(results)
