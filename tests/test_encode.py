@@ -13,6 +13,9 @@ from ubm_audit import contracts as c
 from ubm_audit import data, encode
 from ubm_audit.contracts import ContractError
 
+REQUIRES_LIU = pytest.mark.skipif(not (data.EDF_DIR.is_dir() and data.EVENTS_TSV.is_file()),
+                                  reason="needs the local Liu 2024 EDFs and events file (~/mne_data/MNE-liu2024-data)")
+
 
 @pytest.fixture(scope="module")
 def xtiny():
@@ -77,6 +80,7 @@ def test_float16_overflow_is_refused():
 
 
 # --------------------------------------------------------------------------- cache and clip log, real patients
+@REQUIRES_LIU
 def test_cohort_embeddings_and_cache_files(cohort, xtiny):
     root, embeddings, _ = cohort
     phash = encode.pipeline_hash()
@@ -90,6 +94,7 @@ def test_cohort_embeddings_and_cache_files(cohort, xtiny):
     assert not list((root / "cache").rglob("*.tmp"))
 
 
+@REQUIRES_LIU
 def test_float16_cache_matches_float32_forward(cohort, xtiny):
     _, embeddings, _ = cohort
     trials = data.load_patient(1, data.make_processor("xtiny"))
@@ -98,6 +103,7 @@ def test_float16_cache_matches_float32_forward(cohort, xtiny):
     np.testing.assert_allclose(embeddings[0].registers, registers.reshape(40, -1), rtol=1e-3, atol=1e-3)
 
 
+@REQUIRES_LIU
 def test_cache_hit_skips_the_edf(cohort, xtiny, monkeypatch):
     root, embeddings, _ = cohort
 
@@ -110,6 +116,7 @@ def test_cache_hit_skips_the_edf(cohort, xtiny, monkeypatch):
     np.testing.assert_array_equal(again.registers, embeddings[0].registers)
 
 
+@REQUIRES_LIU
 def test_cache_with_another_key_is_refused(cohort, xtiny):
     root, _, _ = cohort
     phash = encode.pipeline_hash()
@@ -120,6 +127,7 @@ def test_cache_with_another_key_is_refused(cohort, xtiny):
         encode.read_cached(path, 1, "xtiny", c.PINNED_COMMITS["tiny"], phash)
 
 
+@REQUIRES_LIU
 def test_c5_clip_log_one_row_per_patient_and_channel(cohort):
     root, embeddings, flagged = cohort
     with (root / "clip.csv").open(newline="") as f:
@@ -137,6 +145,7 @@ def test_excluded_patient_is_refused(xtiny, tmp_path):
 
 
 # --------------------------------------------------------------------------- timed benchmark, Mac CPU
+@REQUIRES_LIU
 @pytest.mark.parametrize("size", ["xtiny", "base"])
 def test_benchmark_cpu_47_patient_estimate(size, tmp_path, capsys):
     """Wall clock as the cohort run spends it: model load, sub-01 with the C9 re-embedding, sub-02 without, and a

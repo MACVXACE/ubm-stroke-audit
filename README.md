@@ -100,7 +100,8 @@ This rewrites `results/tables.tex`, `results/macros.tex` and `figures/fig{1,2,3}
 The full pipeline (`scripts/00_positive_control.py` to `02_run_probes_and_stats.py`) needs the Liu 2024 EDFs
 (downloaded by MOABB to `~/mne_data/MNE-liu2024-data`) and the four UBM v0.1 checkpoints from Hugging Face.
 Embedding took 40.4 min and the probe and statistics sweep 69.1 min on a MacBook CPU. `pytest -q` runs the
-contracts C1–C10 and all tests.
+contracts C1–C10 and all tests. Tests that read the Liu EDFs or the `data/` cache are skipped,
+with a reason, when those are absent (as on a fresh clone without the data).
 
 ## Data, weights and licences
 

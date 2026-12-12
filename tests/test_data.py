@@ -13,6 +13,8 @@ from ubm_audit import data
 from ubm_audit.contracts import ContractError
 
 PATIENTS = (1, 20, 43)
+REQUIRES_LIU = pytest.mark.skipif(not (data.EDF_DIR.is_dir() and data.EVENTS_TSV.is_file()),
+                                  reason="needs the local Liu 2024 EDFs and events file (~/mne_data/MNE-liu2024-data)")
 
 
 @pytest.fixture(scope="module")
@@ -26,6 +28,7 @@ def trials(processor):
 
 
 # --------------------------------------------------------------------------- C3 / C6 through load_patient
+@REQUIRES_LIU
 @pytest.mark.parametrize("patient", PATIENTS)
 def test_patient_shapes_and_labels(trials, patient):
     t = trials[patient]
@@ -35,6 +38,7 @@ def test_patient_shapes_and_labels(trials, patient):
     assert t.onsets_s.shape == (40,) and t.clip_fraction.shape == (29,)
 
 
+@REQUIRES_LIU
 def test_irregular_pulses_are_not_trials(trials):
     """D1: sub-20's stray pulses at 102.18 s and sub-43's interrupted stage at 198.01 s are not onsets."""
     assert not np.any(np.abs(trials[20].onsets_s - 102.182) < 0.01)
@@ -49,6 +53,7 @@ def test_excluded_patient_is_refused(processor):
 
 
 # --------------------------------------------------------------------------- C4
+@REQUIRES_LIU
 def test_eeg_raw_channels_and_head_positions():
     eeg = data.eeg_raw(data.read_raw(1))
     assert tuple(eeg.ch_names) == c.EXPECTED_CHANNELS
@@ -56,6 +61,7 @@ def test_eeg_raw_channels_and_head_positions():
     assert not set(c.EXCLUDED_CHANNELS) & set(eeg.ch_names)
 
 
+@REQUIRES_LIU
 def test_positions_are_mni_metres_on_the_right_side(trials):
     pos = dict(zip(c.EXPECTED_CHANNELS, trials[1].channel_positions[0]))
     norms = np.linalg.norm(np.array(list(pos.values())), axis=1)
@@ -77,6 +83,7 @@ def reference_windows(patient: int, onsets_s: np.ndarray) -> np.ndarray:
     return np.stack([signal[:, s : s + c.N_SAMPLES] for s in starts])
 
 
+@REQUIRES_LIU
 @pytest.mark.parametrize("patient", PATIENTS)
 def test_windows_start_half_a_second_after_mi_onset_in_channel_order(trials, patient):
     t = trials[patient]
@@ -97,6 +104,7 @@ def test_windows_start_half_a_second_after_mi_onset_in_channel_order(trials, pat
 
 
 # --------------------------------------------------------------------------- C5 telemetry
+@REQUIRES_LIU
 def test_clip_log_and_cohort_decision(trials):
     rows = data.clip_log(trials.values())
     assert len(rows) == len(PATIENTS) * c.N_CHANNELS

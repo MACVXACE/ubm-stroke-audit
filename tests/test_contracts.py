@@ -16,6 +16,8 @@ REPO = Path(__file__).resolve().parents[1]
 LIU = Path.home() / "mne_data" / "MNE-liu2024-data"
 EDF_DIR = LIU / "files" / "edffile"
 EVENTS_TSV = LIU / "ndownloader" / "files" / "38516084"
+REQUIRES_LIU = pytest.mark.skipif(not (EDF_DIR.is_dir() and EVENTS_TSV.is_file()),
+                                  reason="needs the local Liu 2024 EDFs and events file (~/mne_data/MNE-liu2024-data)")
 
 
 # --------------------------------------------------------------------------- real-data helpers
@@ -128,12 +130,14 @@ def test_c3_rejects_corrupt_inputs(corrupt):
 
 
 # --------------------------------------------------------------------------- C4
+@REQUIRES_LIU
 def test_c4_real_edf_channels():
     raw = read_edf(1, preload=True)
     names = eeg_channels(raw)
     c.check_channels(names, raw.get_data(picks=names))
 
 
+@REQUIRES_LIU
 def test_c4_real_cpz_is_flat_reference():
     raw = read_edf(1, preload=True)
     assert raw.get_data(picks=["CPz"]).std() == 0.0
@@ -241,6 +245,7 @@ def test_c6_rejects_mi_stage_of_wrong_length():
         c.mi_onsets(samples, values)
 
 
+@REQUIRES_LIU
 @pytest.mark.parametrize(("patient", "first_divergent_trial"), [(20, 14), (43, 26)])
 def test_c6_real_first_40_value2_rule_misaligns(patient, first_divergent_trial):
     """Current MOABB (after PR #1016) takes the first 40 value-2 pulses; that rule differs from the completed stages
@@ -275,6 +280,7 @@ def test_c6_patients():
         c.check_patients(range(1, 51))
 
 
+@REQUIRES_LIU
 def test_c6_real_events_file_labels():
     labels = c.mi_labels(mi_trial_types())
     c.check_labels(labels)
@@ -282,6 +288,7 @@ def test_c6_real_events_file_labels():
     assert labels[0] == 0  # first MI row is trial_type 1 = left
 
 
+@REQUIRES_LIU
 @pytest.mark.parametrize("patient", c.INCLUDED_PATIENTS)
 def test_c6_real_trigger_alignment(patient):
     raw = read_edf(patient)
@@ -299,10 +306,12 @@ def real_block_hashes():
     return hashes
 
 
+@REQUIRES_LIU
 def test_c6_real_included_patients_share_no_data(real_block_hashes):
     c.check_no_shared_blocks({p: real_block_hashes[p] for p in c.INCLUDED_PATIENTS})
 
 
+@REQUIRES_LIU
 def test_c6_real_duplicate_detector_catches_known_overlaps(real_block_hashes):
     with pytest.raises(ContractError, match=r"\(4, 5\): 320"):
         c.check_no_shared_blocks({p: real_block_hashes[p] for p in (4, 5)})

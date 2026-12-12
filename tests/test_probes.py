@@ -12,11 +12,13 @@ from sklearn.preprocessing import StandardScaler
 from ubm_audit import contracts as c
 from ubm_audit import probes as p
 from ubm_audit.contracts import ContractError
-from ubm_audit.data import PatientTrials
+from ubm_audit.data import EDF_DIR, EVENTS_TSV, PatientTrials
 from ubm_audit.encode import PatientEmbedding
 
 N_PATIENTS = 8
 HELD_OUT = 3
+REQUIRES_LIU = pytest.mark.skipif(not (EDF_DIR.is_dir() and EVENTS_TSV.is_file()),
+                                  reason="needs the local Liu 2024 EDFs and events file (~/mne_data/MNE-liu2024-data)")
 
 
 # --------------------------------------------------------------------------- synthetic data
@@ -316,6 +318,7 @@ def test_bandpassed_trials_refuse_excluded_patient():
         p.bandpassed_trials(5)
 
 
+@REQUIRES_LIU
 def test_bandpassed_trials_real_sub01():
     x, labels = p.bandpassed_trials(1)
     assert x.shape == (c.N_TRIALS, c.N_CHANNELS, 1500) and np.isfinite(x).all()
