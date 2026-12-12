@@ -41,3 +41,36 @@ Wilcoxon p < .05 alone.
 
 When every patient's balanced accuracy is exactly 0.5 (a probe predicting one class for every balanced patient),
 the Wilcoxon test has no signed ranks; it is reported as statistic 0, p = 1, `all_tied_at_chance = True`, never NaN.
+
+## D4, 2026-12-12, before the section 8 exploratory attentive-probe run
+
+Pre-registration section 8 plans one NeuralBench `frozen_no-agg_attentive` run of universal-brain-base on
+`_liu2024imagery` (Thu 2026-12-17, Colab T4 if needed); section 11 reports every planned analysis whatever its
+outcome. It has not been run. Read from the installed neuralbench/neuralfetch 0.5.0 (identical to `~/neuroai` for
+the files read):
+
+- **Not runnable in the frozen `.venv`.** NeuralFetch's `Liu2024Eeg` loads through `moabb.datasets`, and `moabb` is
+  not installed (`ModuleNotFoundError`); installing it would change the environment pinned in section 10. CPU is
+  also impractical: the frozen backbone is not cached, so it runs forward on every step. From the measured base
+  embedding pass (`results/embedding_timing.json`, ~0.18 s per trial per encoder) one epoch over the train and
+  validation patients would take ~5 min, and an early-stopped run at least ~1 h [ESTIMATE, not measured].
+- **Scope for the run (Colab T4, separate environment; `.venv` unchanged; its package versions to be saved with the
+  result):**
+  - Checkpoint pinned to `hf://facebook/universal-brain-base@v0.1` (commit c1037dab, contract C1). NeuralBench's
+    `models/universal_brain_eeg.yaml` names the unpinned `hf://facebook/universal-brain-base`; the neuraltrain loader
+    accepts `@<revision>`.
+  - Adaptation `frozen_no-agg_attentive` as shipped: encoder frozen, no aggregation, `AttentivePool` (one learnable
+    query, `nn.MultiheadAttention`, 8 heads) plus a linear layer; AdamW lr 5e-4, weight decay 0, OneCycleLR max_lr
+    5e-4; at most 40 epochs, patience 10, batch 64, monitor `val/bal_acc`; cross-entropy with label smoothing 0.1;
+    model precision `bf16-mixed`.
+  - Data and split are NeuralBench's own, not this study's: `Liu2024Eeg` through MOABB, 0.5-3.5 s after MOABB's
+    events, `SklearnSplit` by subject, 20% validation and 20% test, random state 33. NeuralFetch declares
+    `num_subjects=50`; whether the MOABB version installed then excludes sub-05, sub-15 and sub-49 is [UNVERIFIED].
+    If sub-04 and sub-05 (identical recordings) fall in different splits, test data leak into training. MOABB's
+    current trigger rule (first 40 value-2 pulses) shifts the labels of sub-20 from trial 14 and sub-43 from trial
+    26 (D1). The result is therefore not comparable with H2 or H3 and enters no test.
+  - One run, `Experiment.seed` 0 (NeuralBench's `defaults/config.yaml`), not the 3-seed grid.
+  - That the dataset YAML inherits the motor-imagery task's split, window start, loss and monitor by NeuralBench's
+    config merge is read from the YAML files, not from a run: [UNVERIFIED] until the run logs its resolved config.
+- Results go to `results/exploratory_attentive.json` (accuracy and balanced accuracy on the test split, the resolved
+  config, test subjects, MOABB and package versions), labelled exploratory.
