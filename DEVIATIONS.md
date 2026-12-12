@@ -26,3 +26,18 @@ definition; both are in `results/g0_positive_control.json`.
 G0 keeps the tutorial's alpha grid, `np.logspace(0, 6, 7)`, as pre-registered. Edge choices are flagged per fold in
 the JSON, as logged (UBM-tiny fold 1: alpha 1, lower edge; shuffled-label null: alpha 1e6, upper edge, in all five
 folds). G0 is not re-run. Liu 2024 probes use the wider pre-registered grid, `np.logspace(-2, 6, 17)`.
+
+## D3, 2026-12-12, after the probe and statistics code and before any Liu 2024 probe result
+
+Pre-registration section 8a reports the comparators "with the same statistics" as H2, which includes the
+1,000-permutation null of section 7. The raw-signal linear control (Processor output, 0.1-75 Hz) runs that null in
+full, through the fast ridge path of `src/ubm_audit/stats.py` (one eigendecomposition per training set, the dual
+Gram form when features outnumber trials), which `tests/test_stats.py` verifies against `probes.py`: identical
+predictions and alphas, decision values within 1e-6. CSP-LDA and Riemannian MDM have no such shortcut: a null
+would take 47,000 label-dependent refits per comparator. They are reported with per-patient accuracy and balanced
+accuracy, the one-sided Wilcoxon signed-rank test vs 0.5 (unadjusted; outside the H2 family of 8), paired bootstrap
+95% and 90% CIs and the equivalence test, without a permutation null. For these two, "signal" therefore rests on
+Wilcoxon p < .05 alone.
+
+When every patient's balanced accuracy is exactly 0.5 (a probe predicting one class for every balanced patient),
+the Wilcoxon test has no signed ranks; it is reported as statistic 0, p = 1, `all_tied_at_chance = True`, never NaN.
