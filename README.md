@@ -2,6 +2,8 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25125074.svg)](https://doi.org/10.5281/zenodo.25125074) · Code: MIT · Paper: [`paper/main.pdf`](paper/main.pdf)
 
+**Plain-English summary:** Meta's Universal Brain Model (UBM) is a pretrained brain-signal model. This audit asks whether, without retraining, it already tells apart which hand an acute-stroke patient imagines moving, for patients it has never seen. The plan was frozen before any patient data was embedded, and a positive control had to pass first.
+
 Does the frozen Universal Brain Model (UBM, Meta FAIR, checkpoints v0.1) carry left/right-hand motor-imagery
 information that transfers to unseen acute-stroke patients (Liu et al. 2024, *Scientific Data* 11:131)? The plan,
 hypotheses, statistics and decision rules were frozen in [`PREREGISTRATION.md`](PREREGISTRATION.md) before any Liu
