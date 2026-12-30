@@ -7,10 +7,12 @@ import hashlib
 import json
 import re
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pandas as pd
 import pytest
+import yaml
 
 from ubm_audit import report
 
@@ -131,6 +133,12 @@ def test_bibliography_prints_repeated_authors_in_full():
 @pytest.mark.parametrize("name", ["main.tex", "references.bib", "main.pdf"])
 def test_paper_files_exist(name):
     assert (REPO / "paper" / name).stat().st_size > 0
+
+
+def test_package_version_is_the_cited_release():
+    package = tomllib.loads((REPO / "pyproject.toml").read_text())["project"]["version"]
+    citation = yaml.safe_load((REPO / "CITATION.cff").read_text())
+    assert f"v{package}" == citation["version"]
 
 
 # --------------------------------------------------------------------------- README.md and the upstream issue draft
