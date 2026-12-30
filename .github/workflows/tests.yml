@@ -1,0 +1,33 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # What a fresh clone can check without patient data or model weights: the statistics, the probes, and that every
+  # number, table and figure is regenerated from results/. The figures are compared byte for byte with files made on
+  # macOS, so this runs on macOS. test_contracts.py and test_encode.py download the UBM weights (CC BY-NC 4.0) and are
+  # run locally, not here.
+  results:
+    runs-on: macos-latest
+    steps:
+      # Full history and tags: the tests compare PREREGISTRATION.md with the tag prereg-v1.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-freeze.txt
+      - name: Install the frozen environment
+        run: pip install -q -r requirements-freeze.txt
+      - name: Tests that need no patient data and no weights
+        run: >
+          python -m pytest -q -rs tests/test_report.py tests/test_release.py tests/test_stats.py
+          tests/test_probes.py tests/test_data.py
